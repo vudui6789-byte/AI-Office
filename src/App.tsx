@@ -4,18 +4,13 @@ import {
   FileText, FolderGit2, GitBranch, KeyRound, Menu, Network, Plus, Radio, Search, ShieldCheck,
   Sparkles, Users, Wrench, X,
 } from "lucide-react";
+import { fetchArtifactContent, fetchProjects, saveProject, uploadArtifactContent } from "./cloud";
 import { OfficeScene3D } from "./OfficeScene3D";
+import type { Artifact, ArtifactKind, Project } from "./types";
 import { approvePhase, createPhases, type Phase, type PhaseKey } from "./workflow";
 
-type ArtifactKind = "PPTX" | "DOCX" | "BUILD";
-interface Artifact { id: string; kind: ArtifactKind; name: string; version: number; hash: string; state: "DRAFT" | "APPROVED"; }
-interface AuditEvent { id: string; at: string; text: string; }
-interface Project {
-  id: string; title: string; brief: string; mode: string; status: "ACTIVE" | "WAITING_APPROVAL" | "COMPLETED";
-  createdAt: string; phases: Phase[]; artifacts: Artifact[]; events: AuditEvent[];
-}
-
 type AgentStatus = "WORKING" | "COLLABORATING" | "REVIEWING" | "IDLE";
+type CloudStatus = "checking" | "connected" | "offline";
 interface AgentProfile {
   id: string; name: string; role: string; department: string; specialty: string;
   memory: string; tools: string[]; collaborates: string[];
@@ -88,7 +83,36 @@ function formatTime(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(value));
 }
 
+async function deliverArtifact(project: Project, kind: ArtifactKind, blob: Blob, name: string) {
+  const artifact = [...project.artifacts].reverse().find((item) => item.kind === kind);
+  let stored = false;
+  if (artifact) {
+    try {
+      await uploadArtifactContent(project, artifact, blob, name);
+      stored = true;
+    } catch (error) {
+      console.warn("Không thể lưu artifact lên R2", error);
+    }
+  }
+  downloadBlob(blob, name);
+  return stored;
+}
+
+async function existingArtifact(project: Project, kind: ArtifactKind) {
+  const artifact = [...project.artifacts].reverse().find((item) => item.kind === kind && item.r2Key);
+  if (!artifact) return false;
+  try {
+    const blob = await fetchArtifactContent(project.id, artifact.id);
+    downloadBlob(blob, artifact.name);
+    return true;
+  } catch (error) {
+    console.warn("Không thể đọc artifact từ R2, sẽ tạo lại local", error);
+    return false;
+  }
+}
+
 async function downloadDocx(project: Project) {
+  if (await existingArtifact(project, "DOCX")) return true;
   const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import("docx");
   const doc = new Document({ sections: [{ children: [
     new Paragraph({ text: "Đặc tả giải pháp", heading: HeadingLevel.TITLE }),
@@ -100,10 +124,11 @@ async function downloadDocx(project: Project) {
     ...project.phases.map((phase) => new Paragraph({ text: `${phase.key}. ${phase.title}: ${phaseStateLabel[phase.state]}` })),
   ] }] });
   const blob = await Packer.toBlob(doc);
-  downloadBlob(blob, `${safeName(project.title)}-dac-ta.docx`);
+  return deliverArtifact(project, "DOCX", blob, `${safeName(project.title)}-dac-ta.docx`);
 }
 
 async function downloadPptx(project: Project) {
+  if (await existingArtifact(project, "PPTX")) return true;
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
@@ -120,7 +145,10 @@ async function downloadPptx(project: Project) {
     x: 0.8 + (index % 4) * 3.05, y: 1.5 + Math.floor(index / 4) * 2.1, w: 2.65, h: 1.35,
     fontFace: "Arial", fontSize: 14, bold: index === 0, color: "272220", fill: { color: phase.state === "SUCCEEDED" ? "F0B09F" : "FFFFFF" }, margin: 0.18,
   }));
-  await pptx.writeFile({ fileName: `${safeName(project.title)}-de-xuat.pptx` });
+  const name = `${safeName(project.title)}-de-xuat.pptx`;
+  const output = await pptx.write({ outputType: "blob" });
+  const blob = new Blob([output as BlobPart], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+  return deliverArtifact(project, "PPTX", blob, name);
 }
 
 function safeName(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase(); }
@@ -141,10 +169,30 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [cloudStatus, setCloudStatus] = useState<CloudStatus>("checking");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const initialProjects = useRef(projects);
   const selected = projects.find((project) => project.id === selectedId) || projects[0];
 
   useEffect(() => localStorage.setItem("aio.projects.v1", JSON.stringify(projects)), [projects]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchProjects(controller.signal).then(async (remoteProjects) => {
+      setCloudStatus("connected");
+      if (remoteProjects.length > 0) {
+        setProjects(remoteProjects);
+        setSelectedId((current) => remoteProjects.some((project) => project.id === current) ? current : remoteProjects[0]?.id);
+        return;
+      }
+      const localProjects = initialProjects.current.filter((project) => !project.id.startsWith("sample"));
+      await Promise.all(localProjects.map((project) => saveProject(project)));
+    }).catch((error) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      console.warn("Cloudflare API không khả dụng, tiếp tục bằng local storage", error);
+      setCloudStatus("offline");
+    });
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     const url = new URL(location.href);
     if (selectedId) url.searchParams.set("project", selectedId);
@@ -162,8 +210,20 @@ export default function App() {
   const filtered = useMemo(() => projects.filter((project) => project.title.toLowerCase().includes(search.toLowerCase())), [projects, search]);
   const approvals = projects.flatMap((project) => project.phases.filter((phase) => phase.state === "WAITING_APPROVAL").map((phase) => ({ project, phase })));
 
+  function persistProject(project: Project) {
+    void saveProject(project).then(() => setCloudStatus("connected")).catch((error) => {
+      console.warn("Không thể đồng bộ dự án lên D1", error);
+      setCloudStatus("offline");
+      setNotice("Đã lưu trên thiết bị; đồng bộ D1 đang gián đoạn.");
+    });
+  }
+
   function updateProject(id: string, updater: (project: Project) => Project) {
-    setProjects((current) => current.map((project) => project.id === id ? updater(project) : project));
+    const currentProject = projects.find((project) => project.id === id);
+    if (!currentProject) return;
+    const nextProject = updater(currentProject);
+    setProjects((current) => current.map((project) => project.id === id ? nextProject : project));
+    persistProject(nextProject);
   }
 
   function runNext() {
@@ -203,7 +263,23 @@ export default function App() {
       events: [{ id: uid("evt"), at: stamp(), text: "Yêu cầu được tiếp nhận và phân công." }],
     };
     setProjects((current) => [project, ...current]); setSelectedId(project.id); setActiveNav("Văn phòng"); setDialogOpen(false);
+    persistProject(project);
     setNotice("Dự án đã được tạo. Bước A đang thực hiện.");
+  }
+
+  async function downloadArtifact(project: Project, kind: ArtifactKind) {
+    setNotice("Đang chuẩn bị và lưu artifact...");
+    try {
+      const stored = kind === "PPTX" ? await downloadPptx(project) : await downloadDocx(project);
+      if (stored) {
+        const remoteProjects = await fetchProjects();
+        setProjects(remoteProjects);
+      }
+      setNotice(stored ? "Artifact đã được lưu trên R2 và tải xuống." : "Artifact đã tải xuống; R2 chưa được đồng bộ.");
+    } catch (error) {
+      console.error("Không thể tạo artifact", error);
+      setNotice("Không thể tạo hoặc tải artifact.");
+    }
   }
 
   return <>
@@ -223,16 +299,16 @@ export default function App() {
         <div className="project-list">
           {filtered.length ? filtered.map((project) => <a href={`?project=${project.id}`} className={project.id === selected?.id ? "project-item is-selected" : "project-item"} key={project.id} onClick={(event) => { event.preventDefault(); setSelectedId(project.id); }}><span>{project.title}</span><small>{project.mode}<br />{project.status === "WAITING_APPROVAL" ? "Chờ phê duyệt" : project.status === "COMPLETED" ? "Hoàn tất" : "Đang hoạt động"}</small></a>) : <div className="empty-mini"><p>Không có dự án phù hợp.</p><button type="button" onClick={() => setSearch("")}>Xóa bộ lọc</button></div>}
         </div>
-        <div className="config-note"><CircleAlert size={18} aria-hidden="true" /><p><strong>Chạy local.</strong> AI provider, D1, R2 và GitHub chưa được cấu hình.</p></div>
+        <div className="config-note"><CircleAlert size={18} aria-hidden="true" /><p><strong>{cloudStatus === "connected" ? "Cloudflare đang kết nối." : cloudStatus === "checking" ? "Đang kiểm tra Cloudflare." : "Đang dùng local fallback."}</strong> {cloudStatus === "connected" ? "D1 lưu dữ liệu và R2 lưu artifact." : "Thay đổi vẫn được giữ trên thiết bị."}</p></div>
       </aside>
 
       <section className="content">
-        {activeNav === "Văn phòng" ? <OfficeView project={selected} selectedAgentId={selectedAgentId} onSelectAgent={setSelectedAgentId} onCreate={() => setDialogOpen(true)} /> :
+        {activeNav === "Văn phòng" ? <OfficeView project={selected} cloudStatus={cloudStatus} selectedAgentId={selectedAgentId} onSelectAgent={setSelectedAgentId} onCreate={() => setDialogOpen(true)} /> :
           activeNav === "Phê duyệt" ? <ApprovalView approvals={approvals} onApprove={approve} /> :
           activeNav === "Nhân sự AI" ? <PeopleView /> :
           activeNav === "Tài liệu" ? <DocumentsView projects={projects} /> :
-          activeNav === "Cấu hình" ? <ConfigView /> :
-          selected ? <ProjectView project={selected} onRun={runNext} onApprove={approve} /> : <EmptyWorkspace onCreate={() => setDialogOpen(true)} />}
+          activeNav === "Cấu hình" ? <ConfigView cloudStatus={cloudStatus} /> :
+          selected ? <ProjectView project={selected} onRun={runNext} onApprove={approve} onDownload={downloadArtifact} /> : <EmptyWorkspace onCreate={() => setDialogOpen(true)} />}
       </section>
     </main>
 
@@ -260,8 +336,8 @@ const agentStatusLabel: Record<AgentStatus, string> = {
   WORKING: "Đang làm việc", COLLABORATING: "Đang phối hợp", REVIEWING: "Đang review", IDLE: "Sẵn sàng",
 };
 
-function OfficeView({ project, selectedAgentId, onSelectAgent, onCreate }: {
-  project?: Project; selectedAgentId: string; onSelectAgent: (id: string) => void; onCreate: () => void;
+function OfficeView({ project, cloudStatus, selectedAgentId, onSelectAgent, onCreate }: {
+  project?: Project; cloudStatus: CloudStatus; selectedAgentId: string; onSelectAgent: (id: string) => void; onCreate: () => void;
 }) {
   const currentPhase = project?.phases.find((phase) => phase.state === "RUNNING" || phase.state === "WAITING_APPROVAL");
   const activeIds = currentPhase ? phaseAgentMap[currentPhase.key] : [];
@@ -281,7 +357,7 @@ function OfficeView({ project, selectedAgentId, onSelectAgent, onCreate }: {
   return <div className="office-view">
     <div className="office-head">
       <div>
-        <div className="office-kicker"><Radio size={16} aria-hidden="true" /><span>Văn phòng đang hoạt động</span><span className="demo-label">Dữ liệu local</span></div>
+        <div className="office-kicker"><Radio size={16} aria-hidden="true" /><span>Văn phòng đang hoạt động</span><span className="demo-label">{cloudStatus === "connected" ? "Cloudflare D1 + R2" : cloudStatus === "checking" ? "Đang kết nối" : "Local fallback"}</span></div>
         <h1>AI Workforce Office</h1>
         <p>Quan sát agent đang làm gì, phối hợp với ai và chờ quyết định nào.</p>
       </div>
@@ -332,7 +408,7 @@ function OfficeView({ project, selectedAgentId, onSelectAgent, onCreate }: {
   </div>;
 }
 
-function ProjectView({ project, onRun, onApprove }: { project: Project; onRun: () => void; onApprove: (id: string, key: PhaseKey) => void }) {
+function ProjectView({ project, onRun, onApprove, onDownload }: { project: Project; onRun: () => void; onApprove: (id: string, key: PhaseKey) => void; onDownload: (project: Project, kind: ArtifactKind) => void }) {
   const current = project.phases.find((phase) => phase.state === "RUNNING" || phase.state === "WAITING_APPROVAL");
   const completed = project.phases.filter((phase) => phase.state === "SUCCEEDED").length;
   return <>
@@ -344,7 +420,7 @@ function ProjectView({ project, onRun, onApprove }: { project: Project; onRun: (
       </section>
       <div className="right-column">
         <section className="artifacts-panel" aria-labelledby="artifact-title"><div className="panel-head"><div><h3 id="artifact-title">Artifacts</h3><p>Phiên bản bất biến, gắn hash và trạng thái review.</p></div><FileText size={20} aria-hidden="true" /></div>
-          {project.artifacts.length ? <div className="artifact-list">{project.artifacts.map((artifact) => <article className="artifact" key={artifact.id}><div><strong>{artifact.name}</strong><span>v{artifact.version} · {artifact.hash}</span></div><div><span className={artifact.state === "APPROVED" ? "artifact-state is-approved" : "artifact-state"}>{artifact.state === "APPROVED" ? "Đã duyệt" : "Bản nháp"}</span>{artifact.kind !== "BUILD" && <button className="icon-button" type="button" aria-label={`Tải ${artifact.name}`} onClick={() => artifact.kind === "PPTX" ? downloadPptx(project) : downloadDocx(project)}><Download aria-hidden="true" /></button>}</div></article>)}</div> : <div className="empty-state"><FileText aria-hidden="true" /><strong>Chưa có artifact</strong><p>Hoàn tất bước C để tạo PPTX đầu tiên.</p></div>}
+          {project.artifacts.length ? <div className="artifact-list">{project.artifacts.map((artifact) => <article className="artifact" key={artifact.id}><div><strong>{artifact.name}</strong><span>v{artifact.version} · {artifact.hash}{artifact.r2Key ? " · R2" : ""}</span></div><div><span className={artifact.state === "APPROVED" ? "artifact-state is-approved" : "artifact-state"}>{artifact.state === "APPROVED" ? "Đã duyệt" : "Bản nháp"}</span>{artifact.kind !== "BUILD" && <button className="icon-button" type="button" aria-label={`Tải ${artifact.name}`} onClick={() => onDownload(project, artifact.kind)}><Download aria-hidden="true" /></button>}</div></article>)}</div> : <div className="empty-state"><FileText aria-hidden="true" /><strong>Chưa có artifact</strong><p>Hoàn tất bước C để tạo PPTX đầu tiên.</p></div>}
         </section>
         <section className="activity-panel" aria-labelledby="activity-title"><div className="panel-head"><div><h3 id="activity-title">Nhật ký quyết định</h3><p>Sự kiện được lưu theo thứ tự thời gian.</p></div><Clock3 size={20} aria-hidden="true" /></div><ul className="event-list">{project.events.map((event) => <li key={event.id}><time dateTime={event.at}>{formatTime(event.at)}</time><p>{event.text}</p></li>)}</ul></section>
       </div>
@@ -361,8 +437,8 @@ function DocumentsView({ projects }: { projects: Project[] }) {
   const artifacts = projects.flatMap((project) => project.artifacts.map((artifact) => ({ project, artifact })));
   return <><div className="content-head"><div><h2>Thư viện tài liệu</h2><p>Artifact local theo dự án, phiên bản và hash.</p></div></div>{artifacts.length ? <div className="approval-table" role="table" aria-label="Thư viện tài liệu"><div className="table-row table-head" role="row"><span>Tài liệu</span><span>Loại</span><span>Dự án</span><span>Trạng thái</span></div>{artifacts.map(({ project, artifact }) => <div className="table-row" role="row" key={artifact.id}><strong>{artifact.name}</strong><span>{artifact.kind}, v{artifact.version}</span><span>{project.title}</span><span>{artifact.state === "APPROVED" ? "Đã duyệt" : "Bản nháp"}</span></div>)}</div> : <div className="large-empty"><Archive aria-hidden="true" /><h3>Chưa có tài liệu</h3><p>Hoàn tất bước C hoặc E để tạo artifact.</p></div>}</>;
 }
-function ConfigView() {
-  return <><div className="content-head"><div><h2>Cấu hình tích hợp</h2><p>Bản MVP không giả lập kết nối chưa được cấp quyền.</p></div></div><div className="config-list"><ConfigRow name="AI provider" detail="Cần API key và model alias phía máy chủ" /><ConfigRow name="Cloudflare" detail="Cần account, D1 database ID, R2 bucket và Workflow binding" /><ConfigRow name="GitHub" detail="Cần repository private và GitHub App với quyền tối thiểu" /><ConfigRow name="Execution Agent" detail="Cần service token, device ID và máy chạy được IT cho phép" /></div></>;
+function ConfigView({ cloudStatus }: { cloudStatus: CloudStatus }) {
+  return <><div className="content-head"><div><h2>Cấu hình tích hợp</h2><p>Trạng thái phản ánh kết nối thực; không giả lập dịch vụ chưa được cấp quyền.</p></div></div><div className="config-list"><ConfigRow name="Cloudflare D1 + R2" detail={cloudStatus === "connected" ? "Dữ liệu dự án lưu trong D1; nội dung artifact lưu trong R2." : "Không truy cập được API, ứng dụng đang giữ dữ liệu trên thiết bị."} status={cloudStatus === "connected" ? "Đã kết nối" : cloudStatus === "checking" ? "Đang kiểm tra" : "Local fallback"} /><ConfigRow name="AI provider" detail="Cần API key và model alias phía máy chủ" /><ConfigRow name="GitHub" detail="Cần GitHub App với quyền tối thiểu cho tự động hóa runtime" /><ConfigRow name="Execution Agent" detail="Cần service token, device ID và máy chạy được IT cho phép" /></div></>;
 }
-function ConfigRow({ name, detail }: { name: string; detail: string }) { return <div className="config-row"><KeyRound aria-hidden="true" /><div><strong>{name}</strong><p>{detail}</p></div><span>Chưa cấu hình</span></div>; }
+function ConfigRow({ name, detail, status = "Chưa cấu hình" }: { name: string; detail: string; status?: string }) { return <div className="config-row"><KeyRound aria-hidden="true" /><div><strong>{name}</strong><p>{detail}</p></div><span>{status}</span></div>; }
 function EmptyWorkspace({ onCreate }: { onCreate: () => void }) { return <div className="large-empty"><FolderGit2 aria-hidden="true" /><h2>Chưa có dự án</h2><p>Tạo yêu cầu đầu tiên để khởi động workflow A đến H.</p><button className="button button-primary" type="button" onClick={onCreate}>Tạo yêu cầu</button></div>; }
