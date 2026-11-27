@@ -1,0 +1,38 @@
+{
+  "name": "ai-innovation-office",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --pretty false",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "docx": "latest",
+    "lucide-react": "latest",
+    "pptxgenjs": "^4.0.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "three": "^0.187.0",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@axe-core/puppeteer": "^4.14.1",
+    "@testing-library/jest-dom": "latest",
+    "@testing-library/react": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/three": "^0.187.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "latest",
+    "puppeteer-core": "^25.19.0",
+    "typescript": "latest",
+    "vitest": "latest"
+  },
+  "overrides": {
+    "image-size": "2.2.0"
+  }
+}
