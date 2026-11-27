@@ -19,7 +19,7 @@ npm run dev:cloudflare
 ## Cloudflare
 
 - Worker: `ai-office`
-- Production: https://ai-office.recordsmt.workers.dev
+- Production: https://ai-office.vudui6789.workers.dev
 - D1 binding: `DB` → `ai-office-db`
 - R2 binding: `ARTIFACTS` → `ai-office-artifacts`
 - Static assets và React SPA được phục vụ từ cùng Worker; `/api/*` đi qua Worker trước.

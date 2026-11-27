@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "ai-office",
+  "account_id": "a079b5cbdc1d069bef7ab6ea5d9b2e8d",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-27",
   "upload_source_maps": true,
@@ -14,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "ai-office-db",
-      "database_id": "0772c6f9-f2d5-456c-96ab-9a79abab963b",
+      "database_id": "efbe6328-6b09-47e9-af6d-6643c0d9abea",
       "migrations_dir": "./migrations"
     }
   ],
