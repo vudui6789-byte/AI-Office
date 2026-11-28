@@ -2,19 +2,6 @@
 
 MVP local theo đặc tả `AI_Innovation_Office_Dac_ta_Build_Deploy.docx`.
 
-## Chạy local
-
-```bash
-npm install
-npm run dev
-```
-
-Chạy đầy đủ Worker + D1 + R2 local:
-
-```bash
-npm run db:migrate:local
-npm run dev:cloudflare
-```
 
 ## Cloudflare
 
@@ -24,16 +11,6 @@ npm run dev:cloudflare
 - R2 binding: `ARTIFACTS` → `ai-office-artifacts`
 - Static assets và React SPA được phục vụ từ cùng Worker; `/api/*` đi qua Worker trước.
 - D1 lưu project, phase, artifact metadata và audit event. R2 lưu nội dung DOCX/PPTX theo project, artifact ID và version.
-
-Triển khai migration và ứng dụng:
-
-```bash
-npm run db:migrate:remote
-npm run deploy
-```
-
-`wrangler.jsonc` chứa resource ID không bí mật. OAuth token và secret Cloudflare không được commit vào repository.
-
 ## Đã có
 
 - Virtual Office gồm 5 khu chức năng và 5 nhân viên AI có vai trò, nhiệm vụ, nền tảng vận hành, memory scope, tool allowlist và mạng phối hợp.
