@@ -1,4 +1,4 @@
-# AI Innovation Office
+# AI Office — Digital Workforce
 
 MVP local theo đặc tả `AI_Innovation_Office_Dac_ta_Build_Deploy.docx`.
 
@@ -36,12 +36,13 @@ npm run deploy
 
 ## Đã có
 
-- Virtual Office gồm 7 khu chức năng và 17 AI Agent có vai trò, nhiệm vụ, memory scope, tool allowlist và mạng phối hợp.
+- Virtual Office gồm 5 khu chức năng và 5 nhân viên AI có vai trò, nhiệm vụ, nền tảng vận hành, memory scope, tool allowlist và mạng phối hợp.
+- Excel Pro xử lý Excel bằng Codex; Slide Studio xử lý PowerPoint bằng Codex; Insight giải đáp và tìm kiếm bằng ChatGPT; Dev Forge phát triển phần mềm bằng Codex; Muse sản xuất video bằng Muse AI.
 - Digital twin 3D bằng Three.js: camera isometric, ánh sáng điện ảnh, fog chiều sâu, agent presence và tuyến handoff chuyển động theo phase thật.
 - Trạng thái nhân viên AI được suy ra từ phase dự án; office map và hàng handoff phản ánh workflow hiện tại.
 - Tiếp nhận yêu cầu, đồng bộ D1 và giữ local storage làm fallback khi mất mạng.
 - Workflow A đến H với cổng phê duyệt D và G.
-- Registry 17 vai trò, audit log, artifact version/hash.
+- Registry 5 vai trò chuyên sâu, audit log, artifact version/hash.
 - Tạo PPTX/DOCX thật, lưu nội dung vào R2 và tải lại từ R2.
 - Responsive từ 360 px, focus keyboard, nút tạm dừng chuyển động, reduced-motion và fallback 2D khi WebGL không khả dụng.
 

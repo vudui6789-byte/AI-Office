@@ -13,52 +13,39 @@ type AgentStatus = "WORKING" | "COLLABORATING" | "REVIEWING" | "IDLE";
 type CloudStatus = "checking" | "connected" | "offline";
 interface AgentProfile {
   id: string; name: string; role: string; department: string; specialty: string;
+  provider: "Codex" | "ChatGPT" | "Muse AI";
   memory: string; tools: string[]; collaborates: string[];
 }
 
 const agents: AgentProfile[] = [
-  { id: "intake", name: "Linh", role: "Intake Analyst", department: "reception", specialty: "Chuẩn hóa yêu cầu và ràng buộc đầu vào", memory: "Theo phạm vi dự án", tools: ["read_artifact", "classify"], collaborates: ["research", "business"] },
-  { id: "research", name: "Minh", role: "Research Lead", department: "research", specialty: "Nghiên cứu có nguồn và kiểm chứng bằng chứng", memory: "Nguồn và phát hiện đã xác minh", tools: ["research_web", "read_artifact"], collaborates: ["business", "cost"] },
-  { id: "business", name: "An", role: "Business Analyst", department: "research", specialty: "Mô hình hóa nghiệp vụ và yêu cầu", memory: "Quy tắc nghiệp vụ đã duyệt", tools: ["calculate", "read_artifact"], collaborates: ["research", "proposal"] },
-  { id: "cost", name: "Khoa", role: "Cost Analyst", department: "research", specialty: "Chi phí, lợi ích và giả định đo lường", memory: "Giả định có nguồn", tools: ["calculate", "create_xlsx"], collaborates: ["proposal", "data"] },
-  { id: "proposal", name: "Vy", role: "Proposal Specialist", department: "studio", specialty: "Storyline và phương án trình duyệt", memory: "Phiên bản đề xuất", tools: ["create_pptx", "read_artifact"], collaborates: ["designer", "reviewer"] },
-  { id: "designer", name: "Hà", role: "PowerPoint Designer", department: "studio", specialty: "Slide plan, biểu đồ và tài liệu trình bày", memory: "Template và tiêu chí trình bày", tools: ["create_pptx", "preview_slides"], collaborates: ["proposal", "reviewer"] },
-  { id: "reviewer", name: "Sơn", role: "Executive Reviewer", department: "boardroom", specialty: "Phản biện và quyết định cổng phê duyệt", memory: "Lịch sử quyết định", tools: ["read_artifact", "approve"], collaborates: ["proposal", "architect"] },
-  { id: "architect", name: "Nam", role: "Solution Architect", department: "build", specialty: "Kiến trúc, API và hợp đồng dữ liệu", memory: "ADR và constraint đã duyệt", tools: ["inspect_repo", "create_docx"], collaborates: ["developer", "security"] },
-  { id: "developer", name: "Phúc", role: "Developer", department: "build", specialty: "Patch mã nguồn trong phạm vi đã duyệt", memory: "Bài học từ diff và test", tools: ["inspect_repo", "code_patch", "run_tests"], collaborates: ["architect", "qa"] },
-  { id: "qa", name: "Mai", role: "QA Engineer", department: "quality", specialty: "Test plan, regression và bằng chứng nghiệm thu", memory: "Test case đã xác minh", tools: ["run_tests", "browser_test"], collaborates: ["developer", "security"] },
-  { id: "security", name: "Bảo", role: "Security Reviewer", department: "quality", specialty: "Threat review, quyền và policy", memory: "Finding và exception đã duyệt", tools: ["inspect_repo", "security_scan"], collaborates: ["architect", "qa"] },
-  { id: "document", name: "Lan", role: "Document Specialist", department: "studio", specialty: "DOCX có cấu trúc và changelog", memory: "Requirement ID và phiên bản", tools: ["create_docx", "read_artifact"], collaborates: ["architect", "proposal"] },
-  { id: "data", name: "Đức", role: "Data Analyst", department: "research", specialty: "KPI, dữ liệu gốc và phép đo hiệu quả", memory: "Định nghĩa kỳ đo", tools: ["calculate", "create_xlsx"], collaborates: ["cost", "kaizen"] },
-  { id: "release", name: "Tú", role: "Release Engineer", department: "build", specialty: "Build manifest, commit và rollout", memory: "Build hash và môi trường", tools: ["build_run", "artifact_upload"], collaborates: ["developer", "qa"] },
-  { id: "kaizen", name: "Quân", role: "Kaizen Analyst", department: "operations", specialty: "So sánh trước sau và lesson learned", memory: "KPI đã đo thực tế", tools: ["calculate", "create_xlsx"], collaborates: ["data", "auditor"] },
-  { id: "auditor", name: "Nhi", role: "Auditor", department: "operations", specialty: "Đối soát trạng thái, bằng chứng và quyền", memory: "Audit trail bất biến", tools: ["read_audit", "read_artifact"], collaborates: ["reviewer", "curator"] },
-  { id: "curator", name: "Trí", role: "Knowledge Curator", department: "operations", specialty: "Bài học, ADR và tri thức được duyệt", memory: "Workspace knowledge", tools: ["retrieve_memory", "publish_lesson"], collaborates: ["auditor", "intake"] },
+  { id: "excel", name: "Excel Pro", role: "Chuyên viên Excel", department: "excel", provider: "Codex", specialty: "Làm sạch dữ liệu, viết công thức, dựng bảng tổng hợp, biểu đồ và tự động hóa workbook", memory: "Mẫu biểu, quy tắc dữ liệu và workbook của từng dự án", tools: ["read_xlsx", "create_xlsx", "analyze_data", "automate_sheet"], collaborates: ["research", "powerpoint"] },
+  { id: "powerpoint", name: "Slide Studio", role: "Chuyên viên PowerPoint", department: "powerpoint", provider: "Codex", specialty: "Xây dựng storyline, thiết kế slide, biểu đồ và chuẩn hóa bộ nhận diện thuyết trình", memory: "Template, tone of voice và phiên bản deck đã duyệt", tools: ["create_pptx", "edit_slides", "preview_slides"], collaborates: ["excel", "research", "video"] },
+  { id: "research", name: "Insight", role: "Trợ lý giải đáp & tìm kiếm", department: "research", provider: "ChatGPT", specialty: "Giải đáp câu hỏi, tìm kiếm thông tin, tổng hợp nguồn và trình bày kết luận dễ hiểu", memory: "Nguồn đã kiểm chứng, câu hỏi và bối cảnh của workspace", tools: ["web_search", "answer", "summarize", "cite_sources"], collaborates: ["excel", "powerpoint", "developer"] },
+  { id: "developer", name: "Dev Forge", role: "Kỹ sư phần mềm", department: "development", provider: "Codex", specialty: "Viết code, sửa lỗi, cải tiến kiến trúc, kiểm thử và phát triển tính năng mới", memory: "Mã nguồn, quyết định kiến trúc và kết quả test của dự án", tools: ["inspect_repo", "code_patch", "run_tests", "build_release"], collaborates: ["research", "excel", "video"] },
+  { id: "video", name: "Muse", role: "Chuyên viên video AI", department: "video", provider: "Muse AI", specialty: "Lên ý tưởng, viết kịch bản, tạo cảnh, dựng video và hoàn thiện nội dung truyền thông", memory: "Kịch bản, phong cách hình ảnh và tài sản media đã duyệt", tools: ["write_script", "generate_video", "edit_timeline", "export_video"], collaborates: ["powerpoint", "research", "developer"] },
 ];
 
 const departments = [
-  { id: "reception", name: "Khu tiếp nhận", caption: "Yêu cầu và phân luồng" },
-  { id: "research", name: "Research Lab", caption: "Bằng chứng và phân tích" },
-  { id: "studio", name: "Proposal Studio", caption: "PPTX, DOCX và phương án" },
-  { id: "build", name: "Build Lab", caption: "Kiến trúc, code và release" },
-  { id: "quality", name: "Quality Gate", caption: "QA, security và nghiệm thu" },
-  { id: "boardroom", name: "Phòng phê duyệt", caption: "Human-in-the-loop" },
-  { id: "operations", name: "Ops & Memory", caption: "Audit, KPI và tri thức" },
+  { id: "excel", name: "Excel Lab", caption: "Dữ liệu, công thức và tự động hóa" },
+  { id: "powerpoint", name: "PowerPoint Studio", caption: "Storyline, slide và thuyết trình" },
+  { id: "research", name: "Knowledge Desk", caption: "Giải đáp, tìm kiếm và tổng hợp" },
+  { id: "development", name: "Software Lab", caption: "Code, kiểm thử và phát triển" },
+  { id: "video", name: "Muse Video Studio", caption: "Kịch bản, dựng cảnh và xuất bản" },
 ];
 
 const sampleProject: Project = {
   id: "sample-01",
-  title: "Rút ngắn thời gian kiểm tra bản build",
-  brief: "Dữ liệu mẫu để minh họa workflow. Không đại diện cho kết quả sản xuất.",
+  title: "Bộ nội dung ra mắt sản phẩm mới",
+  brief: "Tổng hợp dữ liệu thị trường, xây dựng báo cáo Excel, deck PowerPoint, landing page và video giới thiệu.",
   mode: "Full Project",
   status: "WAITING_APPROVAL",
   createdAt: "2026-11-27T15:00:00.000Z",
   phases: createPhases().map((phase, index) => ({ ...phase, state: index < 3 ? "SUCCEEDED" : index === 3 ? "WAITING_APPROVAL" : "PENDING" })),
-  artifacts: [{ id: "art-sample", kind: "PPTX", name: "Đề xuất cải tiến (mẫu).pptx", version: 1, hash: "sha256:sample-only", state: "DRAFT" }],
+  artifacts: [{ id: "art-sample", kind: "PPTX", name: "Ke-hoach-ra-mat-san-pham.pptx", version: 1, hash: "sha256:sample-only", state: "DRAFT" }],
   events: [
-    { id: "evt-3", at: "2026-11-27T15:18:00.000Z", text: "Đề xuất v1 đang chờ phê duyệt G1." },
-    { id: "evt-2", at: "2026-11-27T15:11:00.000Z", text: "Nghiên cứu đã hoàn tất với dữ liệu mẫu." },
-    { id: "evt-1", at: "2026-11-27T15:00:00.000Z", text: "Yêu cầu mẫu được tiếp nhận." },
+    { id: "evt-3", at: "2026-11-27T15:18:00.000Z", text: "Slide Studio đã gửi deck v1 để phê duyệt." },
+    { id: "evt-2", at: "2026-11-27T15:11:00.000Z", text: "Insight đã hoàn tất tổng hợp thị trường và nguồn tham khảo." },
+    { id: "evt-1", at: "2026-11-27T15:00:00.000Z", text: "Yêu cầu được phân công cho đội ngũ AI Office." },
   ],
 };
 
@@ -132,7 +119,7 @@ async function downloadPptx(project: Project) {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
-  pptx.author = "AI Innovation Office";
+  pptx.author = "AI Office — Digital Workforce";
   const slide = pptx.addSlide();
   slide.background = { color: "F5F0EA" };
   slide.addText(project.title, { x: 0.8, y: 0.8, w: 10.8, h: 0.8, fontFace: "Arial", fontSize: 28, bold: true, color: "272220" });
@@ -159,12 +146,12 @@ function downloadBlob(blob: Blob, name: string) {
 
 export default function App() {
   const [projects, setProjects] = useState<Project[]>(() => {
-    const saved = localStorage.getItem("aio.projects.v1");
+    const saved = localStorage.getItem("aio.projects.v2");
     return saved ? JSON.parse(saved) : [sampleProject];
   });
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get("project") || projects[0]?.id);
   const [activeNav, setActiveNav] = useState("Văn phòng");
-  const [selectedAgentId, setSelectedAgentId] = useState("reviewer");
+  const [selectedAgentId, setSelectedAgentId] = useState("research");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -174,7 +161,7 @@ export default function App() {
   const initialProjects = useRef(projects);
   const selected = projects.find((project) => project.id === selectedId) || projects[0];
 
-  useEffect(() => localStorage.setItem("aio.projects.v1", JSON.stringify(projects)), [projects]);
+  useEffect(() => localStorage.setItem("aio.projects.v2", JSON.stringify(projects)), [projects]);
   useEffect(() => {
     const controller = new AbortController();
     void fetchProjects(controller.signal).then(async (remoteProjects) => {
@@ -285,7 +272,7 @@ export default function App() {
   return <>
     <a className="skip" href="#main">Bỏ qua điều hướng</a>
     <header className="topbar">
-      <a className="brand" href="/" aria-label="AI Innovation Office, trang chủ"><span className="brand-mark"><BrainCircuit aria-hidden="true" /></span><span>AI Innovation Office</span></a>
+      <a className="brand" href="/" aria-label="AI Office, trang chủ"><span className="brand-mark"><BrainCircuit aria-hidden="true" /></span><span>AI Office</span></a>
       <nav className={menuOpen ? "nav is-open" : "nav"} aria-label="Điều hướng chính">
         {nav.map(([label, Icon]) => <button type="button" className={activeNav === label ? "nav-link is-active" : "nav-link"} onClick={() => { setActiveNav(label); setMenuOpen(false); }} key={label}><Icon size={18} aria-hidden="true" />{label}{label === "Phê duyệt" && approvals.length > 0 && <span className="count" aria-label={`${approvals.length} mục chờ`}>{approvals.length}</span>}</button>)}
       </nav>
@@ -317,7 +304,7 @@ export default function App() {
       <form className="request-form" onSubmit={(event) => { event.preventDefault(); createProject(new FormData(event.currentTarget)); }}>
         <label>Tên yêu cầu <span>Bắt buộc</span><input name="title" required autoFocus autoComplete="off" placeholder="Ví dụ: Chuẩn hóa báo cáo kiểm thử" /></label>
         <label>Mô tả <span>Bắt buộc</span><textarea name="brief" required rows={5} placeholder="Vấn đề hiện tại, kết quả mong muốn và ràng buộc." /></label>
-        <label>Chế độ<select name="mode" defaultValue="Full Project"><option>Research</option><option>Proposal</option><option>Documentation</option><option>Development</option><option>Bug Fix</option><option>Audit</option><option>Kaizen</option><option>Full Project</option></select></label>
+        <label>Chế độ<select name="mode" defaultValue="Full Project"><option>Excel</option><option>PowerPoint</option><option>Research & Q&amp;A</option><option>Software Development</option><option>Video Production</option><option>Full Project</option></select></label>
         <p className="form-help">Không có dữ liệu nào được gửi ra ngoài trong bản local này.</p>
         <div className="dialog-actions"><button className="button button-quiet" type="button" onClick={() => setDialogOpen(false)}>Hủy</button><button className="button button-primary" type="submit"><Sparkles size={18} aria-hidden="true" />Khởi tạo workflow</button></div>
       </form>
@@ -327,9 +314,9 @@ export default function App() {
 }
 
 const phaseAgentMap: Record<PhaseKey, string[]> = {
-  A: ["intake"], B: ["research", "business", "cost"], C: ["proposal", "designer", "data"],
-  D: ["reviewer"], E: ["architect", "document"], F: ["developer", "release"],
-  G: ["qa", "security", "reviewer"], H: ["kaizen", "auditor", "curator"],
+  A: ["research"], B: ["research", "excel"], C: ["powerpoint", "excel", "research"],
+  D: ["powerpoint", "research"], E: ["developer", "research"], F: ["developer", "excel"],
+  G: ["developer", "research"], H: ["video", "powerpoint", "research"],
 };
 
 const agentStatusLabel: Record<AgentStatus, string> = {
@@ -358,8 +345,8 @@ function OfficeView({ project, cloudStatus, selectedAgentId, onSelectAgent, onCr
     <div className="office-head">
       <div>
         <div className="office-kicker"><Radio size={16} aria-hidden="true" /><span>Văn phòng đang hoạt động</span><span className="demo-label">{cloudStatus === "connected" ? "Cloudflare D1 + R2" : cloudStatus === "checking" ? "Đang kết nối" : "Local fallback"}</span></div>
-        <h1>AI Workforce Office</h1>
-        <p>Quan sát agent đang làm gì, phối hợp với ai và chờ quyết định nào.</p>
+        <h1>Đội ngũ AI của bạn</h1>
+        <p>Năm chuyên gia số phối hợp từ dữ liệu, nội dung đến phần mềm và video.</p>
       </div>
       <div className="office-actions"><div className="project-context"><span>Dự án đang theo dõi</span><strong>{project?.title || "Chưa có dự án"}</strong></div><button className="button button-primary" type="button" onClick={onCreate}><Plus size={18} aria-hidden="true" />Giao việc mới</button></div>
     </div>
@@ -378,12 +365,12 @@ function OfficeView({ project, cloudStatus, selectedAgentId, onSelectAgent, onCr
           {departments.map((department) => {
             const roomAgents = agents.filter((agent) => agent.department === department.id);
             return <section className={`office-room room-${department.id}`} key={department.id} aria-labelledby={`room-${department.id}`}>
-              <div className="room-head"><div><h3 id={`room-${department.id}`}>{department.name}</h3><p>{department.caption}</p></div><span>{roomAgents.length} agent</span></div>
+              <div className="room-head"><div><h3 id={`room-${department.id}`}>{department.name}</h3><p>{department.caption}</p></div><span>{roomAgents.length} nhân viên</span></div>
               <div className="room-agents">{roomAgents.map((agent) => {
                 const status = statusFor(agent);
                 return <button type="button" className={agent.id === selectedAgent.id ? "agent-seat is-selected" : "agent-seat"} data-status={status.toLowerCase()} aria-pressed={agent.id === selectedAgent.id} onClick={() => onSelectAgent(agent.id)} key={agent.id}>
                   <span className="agent-avatar" aria-hidden="true">{agent.name.slice(0, 1)}</span>
-                  <span className="agent-seat-copy"><strong>{agent.name}</strong><small>{agent.role}</small></span>
+                  <span className="agent-seat-copy"><strong>{agent.name}</strong><small>{agent.role}</small><em>{agent.provider}</em></span>
                   <span className="agent-presence">{agentStatusLabel[status]}</span>
                 </button>;
               })}</div>
@@ -397,7 +384,7 @@ function OfficeView({ project, cloudStatus, selectedAgentId, onSelectAgent, onCr
       </section>
 
       <aside className="agent-inspector" aria-labelledby="agent-name">
-        <div className="inspector-identity"><span className="inspector-avatar" aria-hidden="true">{selectedAgent.name.slice(0, 1)}</span><div><span className={`status-badge status-${selectedStatus.toLowerCase()}`}>{agentStatusLabel[selectedStatus]}</span><h2 id="agent-name">{selectedAgent.name}</h2><p>{selectedAgent.role}</p></div></div>
+        <div className="inspector-identity"><span className="inspector-avatar" aria-hidden="true">{selectedAgent.name.slice(0, 1)}</span><div><span className={`status-badge status-${selectedStatus.toLowerCase()}`}>{agentStatusLabel[selectedStatus]}</span><h2 id="agent-name">{selectedAgent.name}</h2><p>{selectedAgent.role}</p><span className="provider-badge">Vận hành bởi {selectedAgent.provider}</span></div></div>
         <div className="inspector-block"><span>Nhiệm vụ chuyên môn</span><p>{selectedAgent.specialty}</p></div>
         <dl className="agent-facts"><div><dt>Agent ID</dt><dd>{selectedAgent.id}</dd></div><div><dt>Bộ nhớ</dt><dd>{selectedAgent.memory}</dd></div><div><dt>Nhiệm vụ hiện tại</dt><dd>{selectedStatus === "IDLE" ? "Chờ phân công" : project?.title || "Đang đồng bộ"}</dd></div></dl>
         <div className="inspector-block"><span><Wrench size={16} aria-hidden="true" />Công cụ được cấp</span><div className="tool-list">{selectedAgent.tools.map((tool) => <code key={tool}>{tool}</code>)}</div></div>
@@ -432,13 +419,13 @@ function ApprovalView({ approvals, onApprove }: { approvals: { project: Project;
   return <><div className="content-head"><div><h2>Hàng chờ phê duyệt</h2><p>Mỗi quyết định gắn với phiên bản artifact và được ghi vào audit log.</p></div></div>{approvals.length ? <div className="approval-table" role="table" aria-label="Danh sách chờ phê duyệt"><div className="table-row table-head" role="row"><span>Dự án</span><span>Cổng</span><span>Artifact</span><span>Hành động</span></div>{approvals.map(({ project, phase }) => <div className="table-row" role="row" key={`${project.id}-${phase.key}`}><strong>{project.title}</strong><span>{phase.key} · {phase.title}</span><span>{project.artifacts.at(-1)?.hash || "Chưa có"}</span><button className="button button-primary button-small" type="button" onClick={() => onApprove(project.id, phase.key)}>Phê duyệt</button></div>)}</div> : <div className="large-empty"><ShieldCheck aria-hidden="true" /><h3>Không có hồ sơ chờ duyệt</h3><p>Hồ sơ sẽ xuất hiện khi workflow đến cổng G1 hoặc G2.</p></div>}</>;
 }
 
-function PeopleView() { return <><div className="content-head"><div><h2>Nhân sự AI</h2><p>17 hồ sơ vai trò chuẩn, mỗi agent có nhiệm vụ, memory scope và tool allowlist riêng.</p></div></div><div className="people-list">{agents.map((agent, index) => <div className="person" key={agent.id}><span className="person-id">{String(index + 1).padStart(2, "0")}</span><div><strong>{agent.name}, {agent.role}</strong><small>{agent.specialty}</small></div><span className="idle">{agent.tools.length} công cụ</span></div>)}</div></> }
+function PeopleView() { return <><div className="content-head"><div><h2>Nhân sự AI</h2><p>5 chuyên gia số, mỗi nhân viên có nhiệm vụ, nền tảng vận hành và bộ công cụ riêng.</p></div></div><div className="people-list">{agents.map((agent, index) => <div className="person" key={agent.id}><span className="person-id">{String(index + 1).padStart(2, "0")}</span><div><strong>{agent.name}, {agent.role}</strong><small>{agent.specialty}</small></div><span className="idle">{agent.provider} · {agent.tools.length} công cụ</span></div>)}</div></> }
 function DocumentsView({ projects }: { projects: Project[] }) {
   const artifacts = projects.flatMap((project) => project.artifacts.map((artifact) => ({ project, artifact })));
   return <><div className="content-head"><div><h2>Thư viện tài liệu</h2><p>Artifact local theo dự án, phiên bản và hash.</p></div></div>{artifacts.length ? <div className="approval-table" role="table" aria-label="Thư viện tài liệu"><div className="table-row table-head" role="row"><span>Tài liệu</span><span>Loại</span><span>Dự án</span><span>Trạng thái</span></div>{artifacts.map(({ project, artifact }) => <div className="table-row" role="row" key={artifact.id}><strong>{artifact.name}</strong><span>{artifact.kind}, v{artifact.version}</span><span>{project.title}</span><span>{artifact.state === "APPROVED" ? "Đã duyệt" : "Bản nháp"}</span></div>)}</div> : <div className="large-empty"><Archive aria-hidden="true" /><h3>Chưa có tài liệu</h3><p>Hoàn tất bước C hoặc E để tạo artifact.</p></div>}</>;
 }
 function ConfigView({ cloudStatus }: { cloudStatus: CloudStatus }) {
-  return <><div className="content-head"><div><h2>Cấu hình tích hợp</h2><p>Trạng thái phản ánh kết nối thực; không giả lập dịch vụ chưa được cấp quyền.</p></div></div><div className="config-list"><ConfigRow name="Cloudflare D1 + R2" detail={cloudStatus === "connected" ? "Dữ liệu dự án lưu trong D1; nội dung artifact lưu trong R2." : "Không truy cập được API, ứng dụng đang giữ dữ liệu trên thiết bị."} status={cloudStatus === "connected" ? "Đã kết nối" : cloudStatus === "checking" ? "Đang kiểm tra" : "Local fallback"} /><ConfigRow name="AI provider" detail="Cần API key và model alias phía máy chủ" /><ConfigRow name="GitHub" detail="Cần GitHub App với quyền tối thiểu cho tự động hóa runtime" /><ConfigRow name="Execution Agent" detail="Cần service token, device ID và máy chạy được IT cho phép" /></div></>;
+  return <><div className="content-head"><div><h2>Cấu hình tích hợp</h2><p>Trạng thái phản ánh kết nối thực; không giả lập dịch vụ chưa được cấp quyền.</p></div></div><div className="config-list"><ConfigRow name="Cloudflare D1 + R2" detail={cloudStatus === "connected" ? "Dữ liệu dự án lưu trong D1; nội dung artifact lưu trong R2." : "Không truy cập được API, ứng dụng đang giữ dữ liệu trên thiết bị."} status={cloudStatus === "connected" ? "Đã kết nối" : cloudStatus === "checking" ? "Đang kiểm tra" : "Local fallback"} /><ConfigRow name="Codex" detail="Vận hành nhân viên Excel Pro, Slide Studio và Dev Forge" /><ConfigRow name="ChatGPT" detail="Vận hành trợ lý Insight cho giải đáp và tìm kiếm" /><ConfigRow name="Muse AI" detail="Vận hành nhân viên Muse cho quy trình sản xuất video" /></div></>;
 }
 function ConfigRow({ name, detail, status = "Chưa cấu hình" }: { name: string; detail: string; status?: string }) { return <div className="config-row"><KeyRound aria-hidden="true" /><div><strong>{name}</strong><p>{detail}</p></div><span>{status}</span></div>; }
 function EmptyWorkspace({ onCreate }: { onCreate: () => void }) { return <div className="large-empty"><FolderGit2 aria-hidden="true" /><h2>Chưa có dự án</h2><p>Tạo yêu cầu đầu tiên để khởi động workflow A đến H.</p><button className="button button-primary" type="button" onClick={onCreate}>Tạo yêu cầu</button></div>; }

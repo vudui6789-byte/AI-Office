@@ -9,14 +9,14 @@ export interface Phase {
 }
 
 export const phaseTemplate: Omit<Phase, "state">[] = [
-  { key: "A", title: "Tiếp nhận", owner: "Intake Analyst" },
-  { key: "B", title: "Nghiên cứu", owner: "Research Lead" },
-  { key: "C", title: "Phương án", owner: "Proposal Specialist" },
-  { key: "D", title: "Trình duyệt", owner: "Executive Reviewer" },
-  { key: "E", title: "Đặc tả", owner: "Solution Architect" },
-  { key: "F", title: "Phát triển", owner: "Developer" },
-  { key: "G", title: "Kiểm thử", owner: "QA & Security" },
-  { key: "H", title: "Đo hiệu quả", owner: "Kaizen Analyst" },
+  { key: "A", title: "Tiếp nhận & làm rõ", owner: "Insight · ChatGPT" },
+  { key: "B", title: "Nghiên cứu & dữ liệu", owner: "Insight + Excel Pro" },
+  { key: "C", title: "Xây dựng nội dung", owner: "Slide Studio · Codex" },
+  { key: "D", title: "Duyệt phương án", owner: "Human-in-the-loop" },
+  { key: "E", title: "Thiết kế giải pháp", owner: "Dev Forge · Codex" },
+  { key: "F", title: "Phát triển & tự động hóa", owner: "Dev Forge + Excel Pro" },
+  { key: "G", title: "Kiểm thử & duyệt", owner: "Dev Forge + Insight" },
+  { key: "H", title: "Video & bàn giao", owner: "Muse · Muse AI" },
 ];
 
 export function createPhases(): Phase[] {

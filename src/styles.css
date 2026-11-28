@@ -1,4 +1,4 @@
-/* AI Workforce Office: spatial presence, scoped memory, visible collaboration and human approval. */
+/* AI Office: five specialized digital employees with visible collaboration and scoped memory. */
 @import url("https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap");
 @import url("../tokens.css");
@@ -104,16 +104,18 @@ strong, b { font-weight: 600; }
 .presence-legend .legend-collab { background: var(--color-collab); }
 .room-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-sm); }
 .office-room { grid-column: span 4; min-width: 0; min-height: 176px; padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-paper-2) 94%, transparent); }
-.room-research, .room-build { grid-column: span 7; }
-.room-studio, .room-quality { grid-column: span 5; }
-.room-operations { grid-column: span 8; }
-.room-boardroom { grid-column: span 4; }
+.room-excel, .room-powerpoint, .room-research { grid-column: span 4; }
+.room-development { grid-column: span 7; }
+.room-video { grid-column: span 5; }
 .room-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
 .room-head h3 { font-size: var(--text-md); letter-spacing: -.01em; }
 .room-head p, .room-head > span { margin-top: var(--space-2xs); color: var(--color-muted); font-size: var(--text-xs); }
 .room-head > span { flex: 0 0 auto; }
 .room-agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); padding-top: var(--space-sm); }
-.room-reception .room-agents, .room-boardroom .room-agents { grid-template-columns: minmax(0, 1fr); }
+.room-excel .room-agents, .room-powerpoint .room-agents, .room-research .room-agents, .room-development .room-agents, .room-video .room-agents { grid-template-columns: minmax(0, 1fr); }
+
+.agent-seat-copy em, .provider-badge { display: inline-flex; width: fit-content; margin-top: 5px; border: 1px solid var(--color-rule-2); border-radius: 999px; padding: 2px 8px; color: var(--color-muted); font-family: var(--font-outlier); font-size: 0.72rem; font-style: normal; letter-spacing: 0.02em; }
+.provider-badge { margin-top: 9px; background: color-mix(in oklab, var(--color-accent) 18%, transparent); color: var(--color-ink); }
 .agent-seat { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: var(--space-xs); min-width: 0; min-height: 64px; padding: var(--space-xs); border: 1px solid transparent; border-radius: var(--radius-input); background: transparent; color: var(--color-ink); text-align: left; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .agent-seat.is-selected { border-color: var(--color-accent-2); background: color-mix(in oklab, var(--color-working) 8%, transparent); }
 .agent-seat:active { transform: scale(.98); }
@@ -269,8 +271,8 @@ strong, b { font-weight: 600; }
   .agent-inspector { position: static; }
   .room-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .office-room { grid-column: span 5; }
-  .room-research, .room-build, .room-operations { grid-column: span 6; }
-  .room-studio, .room-quality, .room-boardroom { grid-column: span 4; }
+  .room-excel, .room-powerpoint, .room-research, .room-development { grid-column: span 5; }
+  .room-video { grid-column: span 10; }
 }
 @media (max-width: 60rem) {
   .topbar { grid-template-columns: minmax(0, 1fr) auto; padding-inline: var(--space-md); }
@@ -286,7 +288,7 @@ strong, b { font-weight: 600; }
   .office-actions { width: 100%; justify-content: space-between; }
   .project-context { align-items: flex-start; }
   .room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .office-room, .room-research, .room-build, .room-studio, .room-quality, .room-operations, .room-boardroom { grid-column: span 1; }
+  .office-room, .room-excel, .room-powerpoint, .room-research, .room-development, .room-video { grid-column: span 1; }
   .room-agents { grid-template-columns: minmax(0, 1fr); }
   .handoff-lane { grid-template-columns: minmax(0, 1fr); }
   .status-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

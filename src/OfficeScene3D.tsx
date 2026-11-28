@@ -10,26 +10,24 @@ interface OfficeScene3DProps {
 }
 
 const phaseRoom: Record<PhaseKey, string> = {
-  A: "reception",
+  A: "research",
   B: "research",
-  C: "studio",
-  D: "boardroom",
-  E: "build",
-  F: "build",
-  G: "quality",
-  H: "operations",
+  C: "powerpoint",
+  D: "powerpoint",
+  E: "development",
+  F: "development",
+  G: "development",
+  H: "video",
 };
 
 const phaseOrder: PhaseKey[] = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 const roomLayout = [
-  { id: "reception", x: -4.4, z: -2.6, w: 2.1, d: 1.7, agents: 1 },
-  { id: "research", x: -1.25, z: -2.6, w: 3.4, d: 1.7, agents: 4 },
-  { id: "studio", x: 2.65, z: -2.6, w: 3.1, d: 1.7, agents: 3 },
-  { id: "build", x: -3.35, z: 0.2, w: 3.8, d: 2.1, agents: 3 },
-  { id: "quality", x: 0.55, z: 0.2, w: 2.8, d: 2.1, agents: 2 },
-  { id: "boardroom", x: 3.75, z: 0.2, w: 2.25, d: 2.1, agents: 1 },
-  { id: "operations", x: 0, z: 3, w: 5.3, d: 1.8, agents: 3 },
+  { id: "excel", x: -3.6, z: -2.3, w: 3.1, d: 2.2, agents: 1 },
+  { id: "powerpoint", x: 0, z: -2.3, w: 3.1, d: 2.2, agents: 1 },
+  { id: "research", x: 3.6, z: -2.3, w: 3.1, d: 2.2, agents: 1 },
+  { id: "development", x: -2.05, z: 1.1, w: 4.4, d: 2.5, agents: 1 },
+  { id: "video", x: 2.75, z: 1.1, w: 4.4, d: 2.5, agents: 1 },
 ] as const;
 
 function phaseLabel(phaseKey?: PhaseKey, isWaitingApproval?: boolean) {
@@ -151,7 +149,7 @@ export function OfficeScene3D({ phaseKey, isWaitingApproval, activeAgents, proje
       });
       world.add(grid);
 
-      const activeRoom = phaseKey ? phaseRoom[phaseKey] : "reception";
+      const activeRoom = phaseKey ? phaseRoom[phaseKey] : "research";
       const activeColor = isWaitingApproval ? palette.review : palette.active;
       const activeAgentGroups: Array<InstanceType<typeof THREE.Group>> = [];
       const roomCenters = new Map<string, InstanceType<typeof THREE.Vector3>>();
@@ -214,7 +212,7 @@ export function OfficeScene3D({ phaseKey, isWaitingApproval, activeAgents, proje
       const phaseIndex = phaseKey ? phaseOrder.indexOf(phaseKey) : 0;
       const routeKeys = phaseOrder.slice(Math.max(0, phaseIndex - 1), Math.min(phaseOrder.length, phaseIndex + 2));
       const routeRooms = [...new Set(routeKeys.map((key) => phaseRoom[key]))];
-      if (routeRooms.length < 2) routeRooms.push("research");
+      if (routeRooms.length < 2) routeRooms.push(activeRoom === "research" ? "excel" : "research");
       const routePoints = routeRooms.map((roomId) => roomCenters.get(roomId)?.clone()).filter(Boolean) as Array<InstanceType<typeof THREE.Vector3>>;
       routePoints.forEach((point, index) => { point.y = 0.62 + index * 0.04; });
       const routeCurve = new THREE.CatmullRomCurve3(routePoints);
@@ -332,9 +330,9 @@ export function OfficeScene3D({ phaseKey, isWaitingApproval, activeAgents, proje
       <canvas ref={canvasRef} className="cinematic-canvas" aria-hidden="true" data-ready={ready || undefined} />
       <div className="cinematic-scrim" aria-hidden="true" />
       <div className="cinematic-copy">
-        <span className="cinematic-kicker"><Route size={15} aria-hidden="true" />Digital twin · live workflow</span>
-        <h2 id="digital-twin-title">Văn phòng AI có chiều sâu vận hành</h2>
-        <p>{phaseLabel(phaseKey, isWaitingApproval)} · {activeAgents} agent đang nhận vai trò chính.</p>
+        <span className="cinematic-kicker"><Route size={15} aria-hidden="true" />5 AI specialists · live workflow</span>
+        <h2 id="digital-twin-title">Một đội ngũ, năm năng lực chuyên sâu</h2>
+        <p>{phaseLabel(phaseKey, isWaitingApproval)} · {activeAgents} nhân viên AI đang nhận vai trò chính.</p>
         <span className="cinematic-project">{projectTitle || "Chưa chọn dự án"}</span>
       </div>
       {!fallback && (
